@@ -244,6 +244,29 @@ export default function App() {
 
             {/* 8. Panduan Wiring & Referensi Perakitan */}
             <WiringGuideSection config={generatorConfig} />
+
+            {/* 9. Informasi Pembuat & Dosen Pembimbing */}
+            <section
+              aria-label="Informasi Pembuat dan Pembimbing"
+              className="rounded-2xl border border-[#C8AD90] bg-[#F7EFE4] px-5 py-4 sm:px-6"
+            >
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <span className="text-xs text-[#6D4C3D]">Dibuat oleh :</span>
+                  <p className="font-display mt-0.5 text-sm font-semibold text-[#3E2723]">
+                    Muh. Anugrah Nasir (TNU XV)
+                  </p>
+                </div>
+                <div>
+                  <span className="text-xs text-[#6D4C3D]">
+                    Dosen Pembimbing :
+                  </span>
+                  <p className="font-display mt-0.5 text-sm font-semibold text-[#3E2723]">
+                    UCOK, S.KOM., M.T.
+                  </p>
+                </div>
+              </div>
+            </section>
           </div>
 
           {/* Clean Unboxed Metadata Footer */}

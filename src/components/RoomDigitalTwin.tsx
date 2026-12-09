@@ -685,6 +685,16 @@ export function RoomDigitalTwin({
           <p className="mt-0.5 text-[11px] text-[#C8AD90]">
             Seret untuk memutar · Gulir untuk zoom · Klik lampu, AC, atau komputer langsung pada model 3D
           </p>
+          <p className="mt-1 border-t border-[#4A2C1D] pt-1 text-[11px] text-[#DFCBB5]">
+            Dibuat oleh :{' '}
+            <span className="font-semibold text-[#FAF3E8]">
+              Muh. Anugrah Nasir (TNU XV)
+            </span>{' '}
+            · Dosen Pembimbing :{' '}
+            <span className="font-semibold text-[#FAF3E8]">
+              UCOK, S.KOM., M.T.
+            </span>
+          </p>
         </div>
       </div>
 
