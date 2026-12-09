@@ -1,0 +1,6 @@
+{
+  "name": "Panel Kontrol Smart Home",
+  "description": "Dasbor kontrol sakelar lampu dan pemantauan suhu ruangan real-time berbasis MQTT melalui WebSocket Secure.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
