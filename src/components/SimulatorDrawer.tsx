@@ -193,20 +193,27 @@ export function SimulatorDrawer({
             </button>
           </section>
 
-          {/* Simulasi Perintah Eksternal Lampu */}
+          {/* Simulasi Perintah Eksternal Perangkat */}
           <section className="space-y-3 border-t border-[#DFCBB5] pt-5">
             <h3 className="text-sm font-semibold text-[#3E2723]">
-              Simulasi Status Lampu via Broker
+              Simulasi Status Perangkat via Broker
             </h3>
             <div className="space-y-2.5">
-              {(['lampu1', 'lampu2'] as const).map((key, index) => (
+              {(
+                [
+                  { key: 'lampu1', label: 'Lampu 1 (Ruangan)' },
+                  { key: 'lampu2', label: 'Lampu 2 (Belajar)' },
+                  { key: 'ac', label: 'AC Ruangan' },
+                  { key: 'komputer', label: 'Komputer Meja (NUGI)' },
+                ] as const
+              ).map(({ key, label }) => (
                 <div
                   key={key}
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#C8AD90] bg-[#EFE2D1] px-3.5 py-2.5"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-[#3E2723]">
-                      Lampu {index + 1}
+                      {label}
                     </div>
                     <div className="truncate font-mono text-[11px] text-[#6D4C3D]">
                       {MQTT_TOPICS[key]}

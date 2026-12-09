@@ -1,4 +1,4 @@
-import { Lightbulb, Loader2 } from 'lucide-react';
+import { Lightbulb, Loader2, Monitor } from 'lucide-react';
 import type { ConnectionStatus, LampPower, LampState } from '../types/smartHome';
 
 interface LampControlCardProps {
@@ -7,6 +7,7 @@ interface LampControlCardProps {
   lamp: LampState;
   connectionStatus: ConnectionStatus;
   onCommand: (command: LampPower) => void;
+  icon?: 'lamp' | 'computer';
 }
 
 function formatTime(date: Date): string {
@@ -24,6 +25,7 @@ export function LampControlCard({
   lamp,
   connectionStatus,
   onCommand,
+  icon = 'lamp',
 }: LampControlCardProps) {
   const isConnected = connectionStatus === 'connected';
   const isOn = lamp.status === 'ON';
@@ -57,7 +59,11 @@ export function LampControlCard({
             }`}
             aria-hidden="true"
           >
-            <Lightbulb className="h-5 w-5" />
+            {icon === 'computer' ? (
+              <Monitor className="h-5 w-5" />
+            ) : (
+              <Lightbulb className="h-5 w-5" />
+            )}
           </div>
 
           <div className="min-w-0">

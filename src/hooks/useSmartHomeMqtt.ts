@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import mqtt, { type MqttClient } from 'mqtt';
 import type {
+  AcState,
   ConnectionStatus,
+  DeviceKey,
   LampKey,
   LampPower,
   LampState,
@@ -15,6 +17,8 @@ export const MQTT_BROKER_HOST = 'broker.hivemq.com';
 export const MQTT_TOPICS = {
   lampu1: 'iot_rumah_2026/rumah/lampu1',
   lampu2: 'iot_rumah_2026/rumah/lampu2',
+  ac: 'iot_rumah_2026/rumah/ac',
+  komputer: 'iot_rumah_2026/rumah/komputer',
   suhu: 'iot_rumah_2026/rumah/suhu',
 } as const;
 
@@ -23,6 +27,14 @@ const INITIAL_LAMP_STATE: LampState = {
   isPending: false,
   pendingTarget: null,
   lastUpdated: null,
+};
+
+const INITIAL_AC_STATE: AcState = {
+  status: null,
+  isPending: false,
+  pendingTarget: null,
+  lastUpdated: null,
+  targetTemp: 22,
 };
 
 const MAX_LOG_ENTRIES = 25;
@@ -46,6 +58,9 @@ export function useSmartHomeMqtt() {
     lampu2: { ...INITIAL_LAMP_STATE },
   });
 
+  const [ac, setAc] = useState<AcState>({ ...INITIAL_AC_STATE });
+  const [komputer, setKomputer] = useState<LampState>({ ...INITIAL_LAMP_STATE });
+
   const [temperature, setTemperature] = useState<TemperatureState>({
     value: null,
     lastUpdated: null,
@@ -56,20 +71,24 @@ export function useSmartHomeMqtt() {
   const [logs, setLogs] = useState<MqttLogEntry[]>([]);
 
   const clientRef = useRef<MqttClient | null>(null);
-  const pendingTimeoutsRef = useRef<Record<LampKey, number | null>>({
+  const pendingTimeoutsRef = useRef<Record<DeviceKey, number | null>>({
     lampu1: null,
     lampu2: null,
+    ac: null,
+    komputer: null,
   });
 
   const appendLog = useCallback((entry: Omit<MqttLogEntry, 'id'>) => {
-    setLogs((prev) => [{ ...entry, id: createLogId() }, ...prev].slice(0, MAX_LOG_ENTRIES));
+    setLogs((prev) =>
+      [{ ...entry, id: createLogId() }, ...prev].slice(0, MAX_LOG_ENTRIES)
+    );
   }, []);
 
-  const clearLampTimeout = useCallback((lampKey: LampKey) => {
-    const existing = pendingTimeoutsRef.current[lampKey];
+  const clearDeviceTimeout = useCallback((deviceKey: DeviceKey) => {
+    const existing = pendingTimeoutsRef.current[deviceKey];
     if (existing !== null) {
       window.clearTimeout(existing);
-      pendingTimeoutsRef.current[lampKey] = null;
+      pendingTimeoutsRef.current[deviceKey] = null;
     }
   }, []);
 
@@ -96,6 +115,8 @@ export function useSmartHomeMqtt() {
         {
           [MQTT_TOPICS.lampu1]: { qos: 1 },
           [MQTT_TOPICS.lampu2]: { qos: 1 },
+          [MQTT_TOPICS.ac]: { qos: 1 },
+          [MQTT_TOPICS.komputer]: { qos: 1 },
           [MQTT_TOPICS.suhu]: { qos: 0 },
         },
         (err) => {
@@ -114,18 +135,24 @@ export function useSmartHomeMqtt() {
     client.on('offline', () => {
       if (isUnmounted) return;
       setConnectionStatus('disconnected');
-      setConnectionError('Koneksi ke broker terputus. Mencoba menghubungkan ulang...');
+      setConnectionError(
+        'Koneksi ke broker terputus. Mencoba menghubungkan ulang...'
+      );
     });
 
     client.on('close', () => {
       if (isUnmounted) return;
-      setConnectionStatus((prev) => (prev === 'connected' ? 'disconnected' : prev));
+      setConnectionStatus((prev) =>
+        prev === 'connected' ? 'disconnected' : prev
+      );
     });
 
     client.on('error', (err) => {
       if (isUnmounted) return;
       setConnectionStatus('disconnected');
-      setConnectionError(err?.message || 'Terjadi gangguan koneksi ke broker MQTT.');
+      setConnectionError(
+        err?.message || 'Terjadi gangguan koneksi ke broker MQTT.'
+      );
     });
 
     client.on('message', (topic, payloadBuffer, packet) => {
@@ -148,7 +175,7 @@ export function useSmartHomeMqtt() {
         const normalized = trimmedPayload.toUpperCase();
 
         if (normalized === 'ON' || normalized === 'OFF') {
-          clearLampTimeout(lampKey);
+          clearDeviceTimeout(lampKey);
           setLamps((prev) => ({
             ...prev,
             [lampKey]: {
@@ -158,6 +185,35 @@ export function useSmartHomeMqtt() {
               lastUpdated: now,
             },
           }));
+        }
+        return;
+      }
+
+      if (topic === MQTT_TOPICS.ac) {
+        const normalized = trimmedPayload.toUpperCase();
+        if (normalized === 'ON' || normalized === 'OFF') {
+          clearDeviceTimeout('ac');
+          setAc((prev) => ({
+            ...prev,
+            status: normalized,
+            isPending: false,
+            pendingTarget: null,
+            lastUpdated: now,
+          }));
+        }
+        return;
+      }
+
+      if (topic === MQTT_TOPICS.komputer) {
+        const normalized = trimmedPayload.toUpperCase();
+        if (normalized === 'ON' || normalized === 'OFF') {
+          clearDeviceTimeout('komputer');
+          setKomputer({
+            status: normalized,
+            isPending: false,
+            pendingTarget: null,
+            lastUpdated: now,
+          });
         }
         return;
       }
@@ -188,12 +244,14 @@ export function useSmartHomeMqtt() {
 
     return () => {
       isUnmounted = true;
-      clearLampTimeout('lampu1');
-      clearLampTimeout('lampu2');
+      clearDeviceTimeout('lampu1');
+      clearDeviceTimeout('lampu2');
+      clearDeviceTimeout('ac');
+      clearDeviceTimeout('komputer');
       client.end(true);
       clientRef.current = null;
     };
-  }, [appendLog, clearLampTimeout, clientId]);
+  }, [appendLog, clearDeviceTimeout, clientId]);
 
   const publishLampCommand = useCallback(
     (lampKey: LampKey, command: LampPower) => {
@@ -204,7 +262,7 @@ export function useSmartHomeMqtt() {
       }
 
       const topic = MQTT_TOPICS[lampKey];
-      clearLampTimeout(lampKey);
+      clearDeviceTimeout(lampKey);
 
       setLamps((prev) => ({
         ...prev,
@@ -229,7 +287,7 @@ export function useSmartHomeMqtt() {
 
       client.publish(topic, command, { qos: 1, retain: true }, (err) => {
         if (err) {
-          clearLampTimeout(lampKey);
+          clearDeviceTimeout(lampKey);
           setLamps((prev) => ({
             ...prev,
             [lampKey]: {
@@ -251,8 +309,115 @@ export function useSmartHomeMqtt() {
         });
       });
     },
-    [appendLog, clearLampTimeout]
+    [appendLog, clearDeviceTimeout]
   );
+
+  const publishAcCommand = useCallback(
+    (command: LampPower) => {
+      const client = clientRef.current;
+      if (!client || !client.connected) {
+        setConnectionError('Perintah AC tidak dapat dikirim saat broker terputus.');
+        return;
+      }
+
+      const topic = MQTT_TOPICS.ac;
+      clearDeviceTimeout('ac');
+
+      setAc((prev) => ({
+        ...prev,
+        isPending: true,
+        pendingTarget: command,
+      }));
+
+      pendingTimeoutsRef.current.ac = window.setTimeout(() => {
+        setAc((prev) => ({
+          ...prev,
+          isPending: false,
+          pendingTarget: null,
+        }));
+        pendingTimeoutsRef.current.ac = null;
+      }, 5000);
+
+      client.publish(topic, command, { qos: 1, retain: true }, (err) => {
+        if (err) {
+          clearDeviceTimeout('ac');
+          setAc((prev) => ({
+            ...prev,
+            isPending: false,
+            pendingTarget: null,
+          }));
+          setConnectionError(`Gagal mengirim perintah ke ${topic}.`);
+          return;
+        }
+
+        appendLog({
+          direction: 'out',
+          topic,
+          payload: command,
+          timestamp: new Date(),
+          retained: true,
+        });
+      });
+    },
+    [appendLog, clearDeviceTimeout]
+  );
+
+  const publishKomputerCommand = useCallback(
+    (command: LampPower) => {
+      const client = clientRef.current;
+      if (!client || !client.connected) {
+        setConnectionError(
+          'Perintah Komputer tidak dapat dikirim saat broker terputus.'
+        );
+        return;
+      }
+
+      const topic = MQTT_TOPICS.komputer;
+      clearDeviceTimeout('komputer');
+
+      setKomputer((prev) => ({
+        ...prev,
+        isPending: true,
+        pendingTarget: command,
+      }));
+
+      pendingTimeoutsRef.current.komputer = window.setTimeout(() => {
+        setKomputer((prev) => ({
+          ...prev,
+          isPending: false,
+          pendingTarget: null,
+        }));
+        pendingTimeoutsRef.current.komputer = null;
+      }, 5000);
+
+      client.publish(topic, command, { qos: 1, retain: true }, (err) => {
+        if (err) {
+          clearDeviceTimeout('komputer');
+          setKomputer((prev) => ({
+            ...prev,
+            isPending: false,
+            pendingTarget: null,
+          }));
+          setConnectionError(`Gagal mengirim perintah ke ${topic}.`);
+          return;
+        }
+
+        appendLog({
+          direction: 'out',
+          topic,
+          payload: command,
+          timestamp: new Date(),
+          retained: true,
+        });
+      });
+    },
+    [appendLog, clearDeviceTimeout]
+  );
+
+  const setAcTargetTemp = useCallback((nextTemp: number) => {
+    const clamped = Math.min(30, Math.max(16, Math.round(nextTemp)));
+    setAc((prev) => ({ ...prev, targetTemp: clamped }));
+  }, []);
 
   const publishRawMessage = useCallback(
     (topic: string, payload: string, options: { qos: 0 | 1; retain: boolean }) => {
@@ -299,9 +464,14 @@ export function useSmartHomeMqtt() {
     connectionStatus,
     connectionError,
     lamps,
+    ac,
+    komputer,
     temperature,
     logs,
     publishLampCommand,
+    publishAcCommand,
+    publishKomputerCommand,
+    setAcTargetTemp,
     publishRawMessage,
     manualReconnect,
     clearLogs,
