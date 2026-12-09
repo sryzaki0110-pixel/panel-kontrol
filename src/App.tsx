@@ -85,22 +85,30 @@ export default function App() {
 
   const isConnected = connectionStatus === 'connected';
 
-  // Effective states for 3D Twin: broker-confirmed when connected/received, otherwise offline preview
+  // Effective states for 3D Twin: optimistic pendingTarget for instant 0ms 3D/voice response, backed by broker status
   const effectiveLampu1 = {
     ...lamps.lampu1,
-    status: isConnected ? lamps.lampu1.status : lamps.lampu1.status ?? offlinePreview.lampu1,
+    status: isConnected
+      ? lamps.lampu1.pendingTarget ?? lamps.lampu1.status
+      : lamps.lampu1.status ?? offlinePreview.lampu1,
   };
   const effectiveLampu2 = {
     ...lamps.lampu2,
-    status: isConnected ? lamps.lampu2.status : lamps.lampu2.status ?? offlinePreview.lampu2,
+    status: isConnected
+      ? lamps.lampu2.pendingTarget ?? lamps.lampu2.status
+      : lamps.lampu2.status ?? offlinePreview.lampu2,
   };
   const effectiveAc = {
     ...ac,
-    status: isConnected ? ac.status : ac.status ?? offlinePreview.ac,
+    status: isConnected
+      ? ac.pendingTarget ?? ac.status
+      : ac.status ?? offlinePreview.ac,
   };
   const effectiveKomputer = {
     ...komputer,
-    status: isConnected ? komputer.status : komputer.status ?? offlinePreview.komputer,
+    status: isConnected
+      ? komputer.pendingTarget ?? komputer.status
+      : komputer.status ?? offlinePreview.komputer,
   };
 
   const handleToggleDeviceFrom3D = (device: DeviceKey, target: LampPower) => {
@@ -127,7 +135,7 @@ export default function App() {
       <header className="border-b border-[#C8AD90] bg-[#F5EBDD]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <h1 className="font-display truncate text-lg font-bold tracking-tight text-[#3E2723] sm:text-xl">
-            Panel Kontrol Smart Home
+            Panel Smart Home Kamar Nugi
           </h1>
 
           {/* Separated Tabs: Panel Kontrol vs Digital Twin 3D */}
@@ -160,7 +168,7 @@ export default function App() {
               }`}
             >
               <Box className="h-3.5 w-3.5" aria-hidden="true" />
-              Digital Twin 3D
+              Panel Smart Home Kamar Nugi
             </button>
           </nav>
 

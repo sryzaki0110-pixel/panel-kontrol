@@ -365,19 +365,19 @@ export function RoomDigitalTwin({
       roomHandles.lampu1Spot.intensity = THREE.MathUtils.damp(
         roomHandles.lampu1Spot.intensity,
         targetL1Spot,
-        7.5,
+        13.5,
         delta
       );
       roomHandles.lampu1Bounce.intensity = THREE.MathUtils.damp(
         roomHandles.lampu1Bounce.intensity,
         targetL1Bounce,
-        7.5,
+        13.5,
         delta
       );
       roomHandles.lampu1BulbMat.emissiveIntensity = THREE.MathUtils.damp(
         roomHandles.lampu1BulbMat.emissiveIntensity,
         targetL1Emissive,
-        8.5,
+        15.0,
         delta
       );
 
@@ -389,19 +389,19 @@ export function RoomDigitalTwin({
       roomHandles.lampu2Spot.intensity = THREE.MathUtils.damp(
         roomHandles.lampu2Spot.intensity,
         targetL2Spot,
-        8.0,
+        14.0,
         delta
       );
       roomHandles.lampu2BulbMat.emissiveIntensity = THREE.MathUtils.damp(
         roomHandles.lampu2BulbMat.emissiveIntensity,
         targetL2Emissive,
-        8.5,
+        15.0,
         delta
       );
       roomHandles.lampu2ConeMat.opacity = THREE.MathUtils.damp(
         roomHandles.lampu2ConeMat.opacity,
         targetL2Cone,
-        8.0,
+        14.0,
         delta
       );
 
@@ -439,41 +439,41 @@ export function RoomDigitalTwin({
       scene.environmentIntensity = THREE.MathUtils.damp(
         scene.environmentIntensity,
         targetEnvIntensity,
-        5.5,
+        9.5,
         delta
       );
 
       roomHandles.hemiLight.intensity = THREE.MathUtils.damp(
         roomHandles.hemiLight.intensity,
         targetHemi,
-        5.5,
+        9.5,
         delta
       );
       roomHandles.ambientLight.intensity = THREE.MathUtils.damp(
         roomHandles.ambientLight.intensity,
         targetAmbient,
-        5.5,
+        9.5,
         delta
       );
       roomHandles.windowFillLight.intensity = THREE.MathUtils.damp(
         roomHandles.windowFillLight.intensity,
         targetWindowFill,
-        5.5,
+        9.5,
         delta
       );
       roomHandles.windowGlassMat.emissiveIntensity = THREE.MathUtils.damp(
         roomHandles.windowGlassMat.emissiveIntensity,
         targetWindowEmissive,
-        5.5,
+        9.5,
         delta
       );
-      _bgCurrent.lerp(_bgTarget, 1 - Math.exp(-5.0 * delta));
+      _bgCurrent.lerp(_bgTarget, 1 - Math.exp(-9.0 * delta));
 
       // 4. AC Louver Swing, Cyan LED & Airflow Mist Particles
       acPowerSmooth = THREE.MathUtils.damp(
         acPowerSmooth,
         acOn ? 1 : 0,
-        5.0,
+        10.0,
         delta
       );
       roomHandles.acLedMat.emissiveIntensity = acPowerSmooth * 2.4;
@@ -510,7 +510,7 @@ export function RoomDigitalTwin({
       komputerPowerSmooth = THREE.MathUtils.damp(
         komputerPowerSmooth,
         komputerOn ? 1 : 0,
-        6.5,
+        13.0,
         delta
       );
       roomHandles.komputerScreenMat.emissiveIntensity =
@@ -529,7 +529,7 @@ export function RoomDigitalTwin({
       if (cameraTransitionRef.current.active) {
         _camTargetPos.copy(cameraTransitionRef.current.pos);
         _camTargetLook.copy(cameraTransitionRef.current.target);
-        const factor = 1 - Math.exp(-6.5 * delta);
+        const factor = 1 - Math.exp(-9.5 * delta);
         camera.position.lerp(_camTargetPos, factor);
         controls.target.lerp(_camTargetLook, factor);
 
@@ -626,6 +626,7 @@ export function RoomDigitalTwin({
     errorMessage: voiceError,
     ttsEnabled,
     setTtsEnabled,
+    lastTriggeredType,
     toggleListening,
     executeTranscript,
   } = useVoiceControl(handleVoiceAction);
@@ -644,7 +645,7 @@ export function RoomDigitalTwin({
       <div
         ref={canvasMountRef}
         className="h-full w-full"
-        aria-label="Viewport 3D Digital Twin Ruangan Minimalis"
+        aria-label="Viewport 3D Panel Smart Home Kamar Nugi"
       />
 
       {/* Fallback when WebGL unavailable or lost */}
@@ -666,7 +667,7 @@ export function RoomDigitalTwin({
         <div className="rounded-xl border border-[#5D3A29] bg-[#2B1B14]/90 px-3.5 py-2 text-[#FAF3E8]">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
             <span className="font-display font-semibold">
-              Digital Twin Ruangan Minimalis
+              Panel Smart Home Kamar Nugi
             </span>
             <span className="text-[#9C7D6B]" aria-hidden="true">
               ·
@@ -714,7 +715,7 @@ export function RoomDigitalTwin({
                     </span>
                   ) : (
                     <span className="text-[#C8AD90]">
-                      Ucapkan perintah, misalnya &ldquo;Nyalakan lampu belajar&rdquo; atau &ldquo;Matikan semua lampu&rdquo;
+                      Ucapkan perintah langsung, misalnya &ldquo;Nyalakan komputer&rdquo; atau &ldquo;Nyalakan lampu belajar&rdquo;
                     </span>
                   )}
                 </div>
@@ -853,14 +854,18 @@ export function RoomDigitalTwin({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={lampu1.isPending}
                   onClick={() =>
                     onToggleDevice('lampu1', lampu1On ? 'OFF' : 'ON')
                   }
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${
                     lampu1On
                       ? 'border-[#D9B675] bg-[#8C4A27] text-[#FAF3E8]'
                       : 'border-[#5D3A29] bg-[#3E2723] text-[#DFCBB5] hover:bg-[#4A2C1D]'
+                  } ${
+                    lastTriggeredType === 'lampu1' ||
+                    lastTriggeredType === 'all_lamps'
+                      ? 'ring-2 ring-[#FDE68A] scale-[1.03]'
+                      : ''
                   }`}
                 >
                   <LampCeiling className="h-3.5 w-3.5" aria-hidden="true" />
@@ -869,14 +874,18 @@ export function RoomDigitalTwin({
 
                 <button
                   type="button"
-                  disabled={lampu2.isPending}
                   onClick={() =>
                     onToggleDevice('lampu2', lampu2On ? 'OFF' : 'ON')
                   }
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${
                     lampu2On
                       ? 'border-[#D9B675] bg-[#8C4A27] text-[#FAF3E8]'
                       : 'border-[#5D3A29] bg-[#3E2723] text-[#DFCBB5] hover:bg-[#4A2C1D]'
+                  } ${
+                    lastTriggeredType === 'lampu2' ||
+                    lastTriggeredType === 'all_lamps'
+                      ? 'ring-2 ring-[#FDE68A] scale-[1.03]'
+                      : ''
                   }`}
                 >
                   <LampDesk className="h-3.5 w-3.5" aria-hidden="true" />
@@ -885,12 +894,17 @@ export function RoomDigitalTwin({
 
                 <button
                   type="button"
-                  disabled={ac.isPending}
                   onClick={() => onToggleDevice('ac', acOn ? 'OFF' : 'ON')}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${
                     acOn
                       ? 'border-[#38BDF8] bg-[#0369A1] text-[#FAF3E8]'
                       : 'border-[#5D3A29] bg-[#3E2723] text-[#DFCBB5] hover:bg-[#4A2C1D]'
+                  } ${
+                    lastTriggeredType === 'ac' ||
+                    lastTriggeredType === 'ac_temp' ||
+                    lastTriggeredType === 'ac_temp_delta'
+                      ? 'ring-2 ring-[#7DD3FC] scale-[1.03]'
+                      : ''
                   }`}
                 >
                   <AirVent className="h-3.5 w-3.5" aria-hidden="true" />
@@ -899,14 +913,17 @@ export function RoomDigitalTwin({
 
                 <button
                   type="button"
-                  disabled={komputer.isPending}
                   onClick={() =>
                     onToggleDevice('komputer', komputerOn ? 'OFF' : 'ON')
                   }
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${
                     komputerOn
                       ? 'border-[#38BDF8] bg-[#0E7490] text-[#FAF3E8]'
                       : 'border-[#5D3A29] bg-[#3E2723] text-[#DFCBB5] hover:bg-[#4A2C1D]'
+                  } ${
+                    lastTriggeredType === 'komputer'
+                      ? 'ring-2 ring-[#7DD3FC] scale-[1.03]'
+                      : ''
                   }`}
                 >
                   <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
